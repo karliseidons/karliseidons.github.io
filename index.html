@@ -6,6 +6,7 @@
 <title>Kārlis Eidons eportfolio</title>
 <meta name="description" content="Eportfolio of Kārlis Eidons: forester and Copernicus Master in Digital Earth student. Education, work experience in forestry, remote sensing and GIS projects, and skills.">
 <link rel="icon" href="Images/cde-logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -63,7 +64,7 @@ button{font:inherit;cursor:pointer}
 #nir{clip-path:inset(0 0 0 var(--x,100%))}
 .swl{position:absolute;top:0;bottom:0;left:var(--x,100%);width:2px;margin-left:-1px;background:#fff;opacity:0;transition:opacity .3s}
 .hero.sw .swl{opacity:1}
-.swl span{position:absolute;top:16px;white-space:nowrap;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.9);color:var(--green)}
+.swl span{position:absolute;bottom:58px;white-space:nowrap;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.9);color:var(--green)}
 .swl span:first-child{right:10px}
 .swl span+span{left:10px;color:#7a1d2e}
 .loc{position:absolute;z-index:2;left:max(5vw,16px);bottom:16px;display:flex;align-items:center;gap:6px;font:500 13px Inter,sans-serif;padding:5px 12px;border-radius:999px;background:rgba(23,37,22,.72);color:#e6efe0;backdrop-filter:blur(4px)}
@@ -105,9 +106,17 @@ button{font:inherit;cursor:pointer}
 .win.wide{grid-column:1/-1;padding:28px 30px}
 .win.wide .t{font-size:26px}
 .win.wide ul{font-size:17px;max-width:75ch}
-.win.map{padding:0;position:relative;min-height:260px;background:#e4ebdf}
+.win.map{padding:0;position:relative;min-height:300px;background:#e4ebdf}
 .win.map h4{position:absolute;left:18px;top:14px;z-index:2}
-.win.map svg{position:absolute;inset:0;width:100%;height:100%}
+.win.map .slot,.lmap{position:absolute!important;inset:0}
+.lmap{background:#c8dae1;font:13px Inter,sans-serif}
+.win.map h4,.win.map .pl{z-index:1000;pointer-events:none}
+.win.map h4{background:rgba(255,255,255,.85);padding:3px 10px;border-radius:999px;left:12px;top:12px}
+.lmap .leaflet-control-zoom{margin:12px 12px 0 0;border:0;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.lmap .leaflet-control-zoom a{color:var(--green)}
+.lmap .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)}
+.lpin i{display:block;width:18px;height:18px;border-radius:50%;background:var(--green);border:3px solid #fff;box-shadow:0 0 0 0 rgba(143,174,93,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 14px rgba(143,174,93,0)}100%{box-shadow:0 0 0 0 rgba(143,174,93,0)}}
 .win.map .pl{position:absolute;left:18px;bottom:14px;z-index:2;font:600 14px Manrope,sans-serif;background:#fff;padding:5px 12px;border-radius:999px;color:var(--green)}
 .win.ph{grid-column:1/-1}
 .phh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -280,6 +289,7 @@ dialog.lb .x:hover{background:rgba(0,0,0,.8)}
 <!-- pop-up window, filled by the script -->
 <dialog id="dlg"><div style="position:relative"><button class="x" id="dlgx" aria-label="Close">×</button><div id="dlgc"></div></div></dialog>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 /* =====================================================================
@@ -327,6 +337,9 @@ const EDU=[
   tags:['Young stand management','Young stand thinning'],
   photos:[]}];
 
+/* Lines on the education map: pairs of entry ids to connect */
+const ROUTES=[['lbtu','thess'],['lbtu','lisbon'],['thess','lisbon'],['lbtu','salzburg']];
+
 const EXP=[
  {id:'family',when:'Ongoing',badge:['Ongoing','Part-time'],title:'Forest manager',org:'Family-owned forest operations',
   what:['Full management of more than 80 hectares of forest land. Main responsibilities: monitoring the ecological state of the forest; regulatory compliance; planning all logging operations; overseeing operations and working with contractors; cash-flow planning.','Hands-on fieldwork. Most common tasks: tree planting; agrotechnical tending; young stand tending; protecting young trees against browsing by deer and other cervids.'],
@@ -337,7 +350,7 @@ const EXP=[
    {src:'Images/manager-3.webp',caption:'Ruts caused by a sudden temperature shift at an active logging site.'},
    {src:'Images/manager-4.webp',caption:'Young stand tending.'},
    {src:'Images/manager-5.webp',caption:'Young stand thinning.'},
-   {src:'Images/manager-6.webp',caption:'Trees blown down by a powerful storm.'},
+   {src:'Images/manager-6.webp',caption:'Windthrown trees after a storm.'},
    {src:'Images/manager-7.webp',caption:'A recently thinned forest stand.'}]},
  {id:'lvm',when:'Sep – Nov 2025',title:'Forestry intern',org:'<i>Latvijas valsts meži</i> (Latvia’s State Forests) and VMD (State Forest Service)',
   what:['Work across planning, silviculture, logging, forest infrastructure and regulatory activities.','GIS-based planning of silvicultural, harvesting and infrastructure maintenance activities.','Field inspections, operation monitoring and compliance checks.','Review of regulatory documents.'],
@@ -386,10 +399,10 @@ The hypothesis that stands of firs, sycamore maple and wild cherry at young stan
 /* Skills: [skill, note on the right (optional)]. icon = one of the ICONS names below */
 const SKILLS=[
  {t:'Remote sensing',icon:'sat',rows:[['Satellite image processing'],['LiDAR processing'],['Land-cover classification'],['Object-based image analysis'],['Change detection']]},
- {t:'Geospatial analysis',icon:'map',rows:[['Spatial planning and mapping'],['Terrain analysis'],['Network analysis'],['Web maps'],['Georeferencing and digitising data']]},
  {t:'Programming and data',icon:'code',rows:[['Procedural and object-oriented programming'],['Geospatial scripting'],['Version control'],['Data analysis and visualisation'],['Spatial databases']]},
- {t:'Forest management',icon:'tree',rows:[['Silvicultural planning'],['Harvest and thinning planning'],['GIS-based decision-making and monitoring'],['Regeneration and young stand care'],['Forest certification (FSC, PEFC)'],['Timber sales and logistics']]},
- {t:'Forestry fieldwork',icon:'tree',rows:[['Forest stand evaluation'],['Forest inventory'],['Field inspections and compliance'],['Young stand management'],['Surveying'],['Mechanised forest work']]},
+ {t:'Geospatial analysis',icon:'map',rows:[['Spatial planning and mapping'],['Terrain analysis'],['Network analysis'],['Web maps'],['Georeferencing and digitising data']]},
+ {t:'Forest management',icon:'tree',rows:[['Silvicultural planning'],['Harvest and thinning planning'],['GIS-based decision-making and monitoring'],['Young stand management'],['Forest certification (FSC, PEFC)'],['Timber sales and logistics']]},
+ {t:'Forestry fieldwork',icon:'tree',rows:[['Forest stand evaluation'],['Forest inventory'],['Field inspections and compliance'],['Regeneration and young stand care'],['Surveying'],['Mechanised forest work']]},
  {t:'Communication and events',icon:'talk',rows:[['Organising public events'],['Hosting public events'],['Presenting research'],['Coordinating group projects']]},
  {t:'Languages',icon:'lang',rows:[['Latvian','Native'],['English','Fluent · TOEFL iBT 117/120'],['German','Basic'],['Russian','Basic']]},
  {t:'Licences and certificates',icon:'cert',rows:[['CS50: Introduction to Computer Science','2026'],['A1/A3 drone pilot licence','2024'],['Latvian hunter licence','2024'],['Chainsaw operator licence','2023']]}];
@@ -420,35 +433,63 @@ function initHero(){const hero=$('.hero'),nav=$('.nav');
     hero.style.setProperty('--x',((1-k)*100).toFixed(2)+'%');hero.classList.toggle('sw',k>.003&&k<.997);};
   addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);onScroll();}
 
-/* ---------- education map (Europe outline, zooms to each place) ---------- */
-const K=Math.cos(48*Math.PI/180),SX=1000/(42*K);
-const pj=(lat,lon)=>[(lon+11)*K*SX,(61.5-lat)*SX];
-function map(list,cur,zoom,col){const a=list.find(e=>e.id===cur),[cx,cy]=pj(a.lat,a.lon),w=1000/zoom,h=943/zoom,r=10/zoom;
-  const vb=`${(cx-w/2).toFixed(0)} ${(cy-h/2).toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`;
-  const pts=[...list].reverse().map(e=>pj(e.lat,e.lon));
-  const route=`<path d="M${pts.map(p=>p.map(v=>v.toFixed(0)).join(' ')).join('L')}" fill="none" stroke="var(--green)" stroke-width="${1.6/zoom}" stroke-dasharray="${5/zoom} ${6/zoom}" opacity=".5"/>`;
-  const pins=list.filter(e=>e.id!==cur).map(e=>{const[x,y]=pj(e.lat,e.lon);return `<circle cx="${x}" cy="${y}" r="${r*.6}" fill="var(--green)" opacity=".7"/>`;}).join('');
-  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${EU}" fill="#cbd8c3" stroke="#b5c6ab" stroke-width="${1.2/zoom}"/>${route}${pins}<circle cx="${cx}" cy="${cy}" r="${r*2.4}" fill="${col}" opacity=".3"><animate attributeName="r" values="${r*1.4};${r*3};${r*1.4}" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#fff" stroke-width="${3/zoom}"/></svg>`;}
-/* smooth "fly" from the previous place to the new one */
-function flyMap(pn){const sv=pn.querySelector('.map svg');if(!sv)return;const to=sv.getAttribute('viewBox').split(' ').map(Number),from=pn._vb;pn._vb=to;if(!from||reduceMotion())return;
-  const t0=performance.now(),D=900;
-  const f=n=>{const k=Math.min(1,(n-t0)/D),e=k<.5?4*k*k*k:1-((-2*k+2)**3)/2,z=Math.sin(Math.PI*k)*.6;
-    const cx=from[0]+from[2]/2+((to[0]+to[2]/2)-(from[0]+from[2]/2))*e,cy=from[1]+from[3]/2+((to[1]+to[3]/2)-(from[1]+from[3]/2))*e;
-    const w=(from[2]+(to[2]-from[2])*e)*(1+z),h=(from[3]+(to[3]-from[3])*e)*(1+z);
-    sv.setAttribute('viewBox',`${(cx-w/2).toFixed(1)} ${(cy-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);if(k<1)requestAnimationFrame(f);};
-  sv.setAttribute('viewBox',from.join(' '));requestAnimationFrame(f);}
+/* ---------- education map: Leaflet + live elevation ----------
+   Elevation comes from the free, global Terrarium terrain tiles (AWS Open Data).
+   Each tile is coloured in the browser with RAMP and LOOK below, so it works anywhere in the world.
+   If those tiles can't load (offline, or a viewer that blocks them), Images/relief-europe.webp is shown instead. */
+const TERRAIN='https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
+const RELIEF={src:'Images/relief-europe.webp',bounds:[[31.952,-16.875],[64.168,45]]};
+/* map look: cividis ramp in classes (like a classified DEM), flat grey sea, zoom used on each place */
+const RAMP=['#00224e','#123570','#3b496c','#575d6d','#707173','#8a8678','#a59c74','#c3b369','#e1cc55','#fee838'];
+const LOOK={classes:10,maxHeight:2500,lowlandDetail:0.85,seaColour:'#a7adaf',placeZoom:5};
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+/* one colour per class, low to high */
+const CLASS_COLOURS=Array.from({length:LOOK.classes},(_,i)=>{const x=i/(LOOK.classes-1)*(RAMP.length-1),k=Math.min(RAMP.length-2,x|0),f=x-k,a=hex(RAMP[k]),b=hex(RAMP[k+1]);return a.map((v,j)=>v+(b[j]-v)*f);});
+const SEA=hex(LOOK.seaColour);
+const decodeTerrarium=p=>{const H=new Float32Array(p.length/4);for(let i=0;i<H.length;i++)H[i]=p[i*4]*256+p[i*4+1]+p[i*4+2]/256-32768;return H;};
+function colourTile(H,dst){const n=LOOK.classes;
+  for(let i=0;i<H.length;i++){const h=H[i];
+    const c=h<=0?SEA:CLASS_COLOURS[Math.min(n-1,Math.floor(Math.pow(Math.min(1,h/LOOK.maxHeight),LOOK.lowlandDetail)*n))];
+    dst[i*4]=c[0];dst[i*4+1]=c[1];dst[i*4+2]=c[2];dst[i*4+3]=255;}}
+function paintTile(cv,H){const g=cv.getContext('2d'),o=g.createImageData(256,256);colourTile(H,o.data);g.putImageData(o,0,0);}
 
-/* ---------- education and work experience timelines ---------- */
-function timeline(key,list,colVar){const tl=$('#tl-'+key),pn=$('#pn-'+key),work=key==='exp';
+function makeEduMap(list){
+  if(!window.L)return null;
+  const el=document.createElement('div');el.className='lmap';
+  const m=L.map(el,{zoomControl:false,scrollWheelZoom:false,minZoom:2,maxZoom:12,zoomSnap:.5,worldCopyJump:true});
+  m.attributionControl.setPrefix(false);L.control.zoom({position:'topright'}).addTo(m);
+  const Relief=L.GridLayer.extend({createTile(co,done){const cv=document.createElement('canvas');cv.width=cv.height=256;
+    const img=new Image();img.crossOrigin='anonymous';
+    img.onload=()=>{try{const g=cv.getContext('2d');g.drawImage(img,0,0);paintTile(cv,decodeTerrarium(g.getImageData(0,0,256,256).data));done(null,cv);}catch(e){done(e,cv);}};
+    img.onerror=()=>done(new Error('tile'),cv);img.src=L.Util.template(TERRAIN,co);return cv;}});
+  let layer=new Relief({maxNativeZoom:12,attribution:'Elevation: Terrarium tiles, AWS Open Data'}).addTo(m);
+  /* fall back to a local image if the live tiles are blocked */
+  const probe=new Image();probe.crossOrigin='anonymous';
+  probe.onerror=()=>{m.removeLayer(layer);const b=L.latLngBounds(RELIEF.bounds);m.setMinZoom(3);m.setMaxBounds(b.pad(.05));
+    layer=L.imageOverlay(RELIEF.src,RELIEF.bounds).addTo(m);m.setMaxZoom(7);};
+  probe.src=L.Util.template(TERRAIN,{z:0,x:0,y:0});
+  const at=id=>{const e=list.find(x=>x.id===id);return[e.lat,e.lon];};
+  ROUTES.forEach(([a,b])=>L.polyline([at(a),at(b)],{color:'#fff',weight:2,opacity:.9,dashArray:'5 6',interactive:false}).addTo(m));
+  list.forEach(e=>L.circleMarker([e.lat,e.lon],{radius:5,color:'#fff',weight:2,fillColor:'#213420',fillOpacity:.85}).addTo(m).on('click',()=>document.querySelector(`#tl-edu [data-id="${e.id}"]`)?.click()));
+  const cur=L.marker([0,0],{icon:L.divIcon({className:'lpin',html:'<i></i>',iconSize:[18,18]}),interactive:false,keyboard:false});
+  let first=true;
+  return{el,
+    show(id){const here=at(id);m.invalidateSize();cur.setLatLng(here).addTo(m);
+      if(first||reduceMotion()){m.setView(here,LOOK.placeZoom,{animate:false});first=false;}else m.flyTo(here,LOOK.placeZoom,{duration:1.4});}};}
+
+let eduMap=null;
+function timeline(key,list,colVar){if(key==='edu')eduMap=makeEduMap(list);
+  const tl=$('#tl-'+key),pn=$('#pn-'+key),work=key==='exp';
   tl.innerHTML=list.map(e=>`<li class="${e.sub?'sub':''}"><button role="tab" aria-selected="false" data-id="${e.id}"><span class="dot"></span><span><b>${e.title}${(e.badge||[]).map(b=>`<span class="badge">${b}</span>`).join('')}</b><small>${e.when}</small></span></button></li>`).join('');
   const show=id=>{const e=list.find(x=>x.id===id),col=getComputedStyle(document.documentElement).getPropertyValue(colVar).trim();
     tl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id));
     const items=e.photos.map(p=>({img:p.src,cap:p.caption||''}));
     const intro=e.what.filter(w=>/:\s*$/.test(w)),bullets=e.what.filter(w=>!/:\s*$/.test(w));
     const about=`<div class="win${work?' wide':''}">${work?'':'<h4>What I did</h4>'}<div class="o org">${e.org}</div><div class="t">${e.title}</div><div class="o">${e.when}</div>${intro.map(w=>`<p style="margin-top:14px">${w}</p>`).join('')}<ul>${bullets.map(w=>`<li>${w}</li>`).join('')}</ul>${e.tags.length?`<div class="chips">${e.tags.map(t=>`<span class="chip">${t}</span>`).join('')}</div>`:''}</div>`;
-    const where=work?'':`<div class="win map"><h4>Where</h4>${map(list,id,3.2,col)}<span class="pl">${e.place}</span></div>`;
+    const where=work?'':`<div class="win map"><h4>Where</h4><div class="slot"></div><span class="pl">${e.place}</span></div>`;
     const pics=items.length?`<div class="win ph"><div class="phh"><h4>Pictures</h4>${items.length>3?`<button class="more" data-i="3">+${items.length-3} more</button>`:''}</div><div class="phs">${items.slice(0,3).map((it,i)=>`<button data-i="${i}" aria-label="Enlarge photo ${i+1}"><img src="${it.img}" alt="" loading="lazy"></button>`).join('')}</div></div>`:'';
-    pn.innerHTML=about+where+pics;pn._items=items;flyMap(pn);};
+    pn.innerHTML=about+where+pics;pn._items=items;
+    const slot=pn.querySelector('.slot');if(slot&&eduMap){slot.appendChild(eduMap.el);eduMap.show(id);}};
   tl.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)show(b.dataset.id);});
   tl.addEventListener('keydown',ev=>{if(!['ArrowDown','ArrowUp'].includes(ev.key))return;const bs=[...tl.querySelectorAll('button')],i=bs.indexOf(document.activeElement);if(i<0)return;ev.preventDefault();const n=bs[(i+(ev.key==='ArrowDown'?1:bs.length-1))%bs.length];n.focus();show(n.dataset.id);});
   pn.addEventListener('click',ev=>{const b=ev.target.closest('.phs button,.phh .more');if(b)openViewer(pn._items,+b.dataset.i);});
@@ -501,9 +542,6 @@ function initDialog(){
   dlg.addEventListener('click',ev=>{if(ev.target===dlg||ev.target.classList.contains('lbw'))return dlg.close();
     if(viewer&&ev.target.closest('.lbp'))return viewer.prev();if(viewer&&ev.target.closest('.lbx'))return viewer.next();
     const b=ev.target.closest('[data-en]');if(b)enlarge(+b.dataset.en);});}
-
-/* ---------- Europe outline for the education map (Natural Earth, pre-projected) ---------- */
-const EU='M135 912L140 926L152 936L159 937L174 933L181 935L191 928L194 938L214 940L222 936L236 922L252 912L261 913L269 902L285 892L324 886L333 879L346 879L352 875L375 875L388 884L406 877L416 869L427 875L434 873L433 868L439 870L450 877L472 872L480 865L493 860L496 861L496 867L497 863L505 864L507 880L510 881L523 870L525 869L527 876L513 896L511 901L514 911L524 920L527 934L522 943L113 943L121 915L133 910L136 911L135 912ZM299 796L301 799L295 806L291 804L294 798L299 796ZM344 774L335 790L329 787L326 781L321 784L318 779L337 766L337 772L344 774ZM363 764L365 769L364 771L353 766L354 763L363 764ZM158 298L153 289L159 288L165 292L158 298ZM96 225L116 224L126 238L122 244L129 243L132 249L131 251L127 247L127 253L130 254L128 257L111 267L116 282L118 305L114 319L108 326L111 329L98 332L96 329L95 332L83 335L70 344L62 342L63 345L62 348L41 356L28 356L34 349L21 352L33 343L16 345L15 343L26 334L15 333L15 331L29 329L26 324L33 319L53 314L48 311L43 315L26 318L37 309L38 306L37 304L40 299L49 295L35 294L33 291L27 290L29 288L22 288L21 283L30 281L26 279L26 277L34 274L34 271L26 272L27 263L22 261L22 258L58 258L57 255L66 249L68 244L53 243L62 235L62 231L65 226L79 222L82 227L80 232L84 230L83 222L88 221L87 218L96 223L91 229L96 225ZM155 253L158 253L159 257L152 265L148 264L155 253ZM185 113L166 130L170 131L163 140L183 135L213 135L217 138L220 143L202 173L183 183L193 182L199 184L198 187L182 195L172 192L189 197L200 195L211 199L222 211L233 242L246 249L260 263L257 266L265 281L255 276L246 277L255 278L268 291L270 297L263 306L269 309L275 304L287 304L301 311L303 321L300 334L291 339L292 344L290 345L280 348L283 349L283 353L272 357L296 361L294 368L287 372L285 376L267 382L243 382L228 377L230 380L214 383L215 387L213 388L190 384L181 387L174 401L162 395L149 399L140 408L127 406L145 390L153 382L154 374L160 373L162 367L187 366L204 347L183 360L177 359L169 353L161 353L164 350L157 347L145 351L140 349L137 342L163 326L167 319L165 316L164 305L150 309L160 297L172 292L183 290L188 293L187 288L189 287L192 292L196 291L189 284L192 276L189 272L193 268L194 261L187 262L176 247L179 239L190 233L177 233L168 239L161 237L154 240L147 237L145 242L140 236L139 232L142 232L151 213L145 206L147 198L153 198L147 194L148 190L138 200L138 193L143 187L134 195L134 204L130 217L125 218L131 203L128 202L130 187L138 169L127 177L116 171L125 165L122 164L129 156L129 152L123 145L129 141L125 137L127 131L139 129L133 122L135 116L143 115L141 111L143 104L156 106L189 102L185 113ZM112 205L107 206L109 201L116 198L118 207L112 210L112 205ZM111 175L117 173L125 178L124 183L112 185L116 178L111 175ZM126 151L126 153L119 159L118 153L111 153L101 144L112 136L115 139L116 149L126 151ZM109 124L96 133L93 131L99 127L94 124L96 123L93 118L102 118L101 114L113 107L114 112L111 118L106 121L109 124ZM194 93L183 90L182 87L185 84L189 85L189 89L196 91L194 93ZM237 38L231 57L230 57L231 48L222 44L229 42L224 36L231 32L231 37L237 38ZM621 855L626 871L622 876L622 883L614 882L607 879L599 868L593 868L575 855L563 851L558 843L561 834L565 830L569 835L578 829L590 837L634 827L625 844L621 855ZM493 762L490 795L478 792L475 802L468 803L462 793L462 783L465 771L462 768L464 755L457 742L458 733L466 735L482 720L487 724L491 729L489 732L495 745L491 755L493 762ZM486 696L485 705L481 716L474 711L472 709L473 705L469 702L470 697L467 696L469 690L466 688L468 684L466 681L472 672L484 668L486 658L489 688L486 696ZM602 582L604 581L606 588L607 601L603 591L602 582ZM981 556L967 563L970 575L966 593L954 596L955 588L950 590L948 603L950 602L944 612L942 640L940 644L932 644L927 652L926 667L916 677L928 692L928 699L933 710L954 721L951 729L933 727L917 730L911 741L899 747L886 762L887 754L900 743L883 743L878 735L860 730L852 735L845 731L835 739L828 738L830 750L838 753L842 760L831 752L827 753L833 761L832 766L825 757L820 756L820 761L824 768L819 765L817 757L807 751L808 744L801 747L800 764L817 794L813 797L813 791L808 790L806 791L807 795L809 800L811 799L799 805L816 813L826 824L833 826L834 831L834 848L821 835L810 841L814 850L819 851L821 856L813 860L810 855L803 852L813 891L803 879L800 880L797 891L796 890L795 882L788 871L785 872L783 881L776 869L778 858L765 840L772 829L778 830L782 825L808 838L807 834L812 834L813 830L796 821L793 823L785 822L773 825L770 819L769 823L766 824L756 805L765 804L765 800L757 800L745 789L735 763L724 755L722 751L725 751L722 741L725 732L725 714L728 701L719 696L706 678L668 658L684 664L664 644L652 639L643 640L641 635L623 617L622 614L630 613L619 601L616 584L608 577L603 575L594 593L592 593L586 583L584 570L590 565L586 560L583 562L576 560L572 564L554 571L553 579L560 588L557 594L554 593L554 597L557 615L585 638L595 669L608 685L623 696L647 698L646 702L641 707L640 711L689 742L701 757L699 771L692 767L687 755L676 753L671 747L665 749L659 760L655 774L669 787L671 801L658 808L656 822L650 827L644 838L636 838L634 835L634 830L641 819L640 814L648 809L648 803L636 765L618 757L618 748L613 741L603 744L606 739L596 736L589 721L574 721L563 713L539 684L531 679L527 680L528 675L517 661L512 659L512 651L504 625L483 611L471 608L466 610L452 627L435 634L418 651L408 656L391 650L382 642L374 645L358 637L339 651L334 664L335 673L341 684L337 685L337 688L339 696L311 719L286 727L279 736L283 739L276 743L254 782L257 798L267 809L250 825L243 844L245 849L230 852L223 858L210 881L204 878L196 882L158 882L151 889L139 892L134 903L128 906L118 901L113 886L110 885L109 881L114 875L110 878L98 865L98 862L96 865L83 866L75 872L57 867L48 871L52 856L51 838L52 830L50 820L56 821L52 818L43 820L42 813L47 810L49 801L53 798L49 800L44 810L36 810L39 789L44 781L51 761L51 756L56 728L52 710L53 705L50 702L53 696L51 696L50 690L55 684L52 684L54 679L52 671L47 673L49 665L42 659L43 652L51 646L63 644L66 643L65 638L79 631L94 639L123 635L154 643L176 640L189 645L193 642L214 646L227 638L232 603L236 598L234 596L232 599L236 568L242 574L245 584L249 587L243 570L233 562L237 561L235 540L219 533L212 521L214 515L210 510L211 508L220 508L215 505L202 505L204 499L196 498L196 494L169 486L159 487L156 481L151 479L159 474L153 470L161 470L150 467L150 461L185 450L190 452L198 461L204 457L214 460L217 456L229 457L225 452L224 438L218 420L232 421L235 431L258 434L272 429L265 427L266 420L295 406L300 400L300 383L304 376L343 360L363 360L344 354L351 352L364 357L357 352L361 352L356 345L358 341L369 327L375 305L382 304L394 293L406 288L424 287L433 292L430 289L433 279L444 278L453 278L457 287L460 281L464 284L464 288L465 275L467 271L481 272L490 281L495 283L484 272L476 269L474 258L468 256L468 253L475 250L475 248L469 239L466 227L468 226L467 216L456 210L456 174L468 178L474 170L478 167L481 171L482 160L479 159L476 160L471 170L464 172L459 169L467 156L487 154L499 139L515 134L511 140L513 144L512 151L507 160L507 174L522 180L518 187L508 188L504 201L498 201L501 204L490 214L492 222L487 230L493 231L494 238L501 243L501 246L497 250L503 249L517 256L524 253L525 257L519 264L520 267L533 269L543 262L550 261L561 250L572 252L582 262L589 261L594 274L609 280L609 273L593 271L591 262L604 270L647 257L656 247L673 241L693 237L709 243L710 244L701 240L706 252L710 254L724 253L735 244L737 234L748 233L754 228L762 217L765 209L763 219L752 232L766 234L768 215L763 202L763 173L764 166L770 159L773 149L779 140L799 134L813 149L816 157L825 161L832 160L842 151L841 132L846 112L841 111L836 115L828 112L822 101L826 97L822 96L820 92L822 89L821 82L835 79L835 76L842 72L868 70L869 66L926 74L930 69L930 61L937 64L941 59L951 59L956 53L979 58L980 55L970 46L954 47L944 40L940 34L943 36L944 32L941 29L916 37L910 34L894 39L895 31L890 38L880 37L882 41L875 44L873 42L844 53L821 54L810 60L814 53L807 46L804 51L797 52L796 48L800 45L798 43L800 40L782 35L781 32L777 34L772 32L770 19L775 0L1000 0L1000 530L995 532L992 542L981 556ZM575 254L577 244L581 242L587 247L585 250L589 256L583 255L580 258L575 254ZM535 244L525 239L525 233L541 238L542 243L535 244ZM511 230L500 225L497 213L515 210L520 220L519 227L511 230ZM553 212L557 221L550 225L549 238L544 239L539 225L531 224L527 210L523 206L531 205L535 198L539 197L540 205L543 206L546 199L544 197L549 194L555 191L561 193L561 207L553 212ZM705 77L700 79L697 85L666 101L648 102L662 104L665 107L658 109L661 117L659 127L656 131L658 142L654 151L655 158L641 190L612 191L613 195L609 194L600 202L603 213L599 217L569 217L571 205L559 185L567 186L563 180L568 180L569 174L558 163L549 144L547 145L545 136L541 135L541 125L535 120L534 112L530 111L527 89L528 86L533 87L520 82L515 75L514 62L514 68L509 70L510 79L504 89L496 90L489 85L492 90L484 94L486 96L456 119L440 124L429 124L426 119L419 121L420 115L406 111L398 106L393 99L396 88L407 94L413 89L407 91L402 85L404 78L414 69L390 83L384 81L388 66L392 64L399 65L410 60L398 58L406 50L408 45L417 39L417 48L422 38L428 35L408 41L402 51L384 66L386 50L397 49L388 46L384 38L396 29L387 33L384 31L381 16L423 13L429 19L430 15L443 10L437 7L439 2L436 5L435 11L427 12L419 7L414 13L389 14L381 9L381 4L388 0L670 0L673 28L681 31L682 34L689 32L713 55L714 62L690 76L703 74L705 77ZM751 832L749 828L746 828L752 819L753 827L757 831L756 834L751 832ZM734 771L737 774L734 777L736 783L740 787L735 784L730 775L734 771ZM621 231L612 228L612 223L613 221L622 226L621 231ZM653 175L667 148L669 149L653 187L653 175ZM712 146L699 161L694 163L697 157L693 150L694 140L703 131L712 128L716 130L710 135L709 143L712 146ZM817 108L803 116L795 117L788 127L785 125L790 119L782 114L785 111L782 107L792 106L799 102L809 103L817 108ZM796 94L787 91L797 90L801 86L807 89L810 95L799 100L796 94ZM744 44L733 50L730 45L734 46L733 41L735 39L744 44ZM836 925L842 930L851 928L868 932L875 931L876 939L889 932L887 941L870 943L851 943L844 937L823 932L823 924L826 925L827 920L830 924L837 922L836 925ZM922 901L927 895L934 892L931 905L923 911L922 901ZM877 816L885 817L885 825L881 830L878 827L881 824L877 816ZM837 815L840 828L847 832L846 837L838 832L834 822L825 820L816 808L806 805L817 799L822 807L837 815ZM985 899L982 896L969 902L958 896L953 883L948 883L940 879L936 878L929 885L931 881L916 882L929 878L934 871L911 873L912 867L918 866L917 863L910 858L906 848L910 846L910 837L888 826L891 823L890 814L891 813L895 816L897 824L898 821L908 820L903 819L899 811L905 805L900 802L901 796L897 790L902 781L884 784L885 765L899 751L912 749L916 754L922 753L925 751L922 748L926 747L928 748L928 752L953 751L947 746L954 742L972 739L955 732L953 729L956 722L1000 726L1000 877L992 877L988 896L985 899ZM893 799L885 800L884 798L887 794L883 797L877 793L889 787L895 797L893 799Z';
 
 /* ---------- start ---------- */
 initHero();
